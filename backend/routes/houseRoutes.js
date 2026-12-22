@@ -1,0 +1,8 @@
+const router=require('express').Router();const House=require('../models/House');const protect=require('../middleware/authMiddleware');
+router.get('/',async(req,res)=>{try{const filter={available:true};if(req.query.area)filter.area=req.query.area;if(req.query.maxRent)filter.rent={$lte:Number(req.query.maxRent)};res.json(await House.find(filter).populate('owner','name').sort({createdAt:-1}))}catch(e){res.status(500).json({message:'Could not load homes'})}});
+router.get('/owner/mine',protect,async(req,res)=>res.json(await House.find({owner:req.user._id}).sort({createdAt:-1})));
+router.get('/:id',async(req,res)=>{try{const h=await House.findById(req.params.id).populate('owner','name');if(!h)return res.status(404).json({message:'Home not found'});res.json(h)}catch(e){res.status(400).json({message:'Invalid home id'})}});
+router.post('/',protect,async(req,res)=>{try{if(req.user.role!=='owner')return res.status(403).json({message:'Only owners can list homes'});const h=await House.create({...req.body,owner:req.user._id});res.status(201).json(h)}catch(e){res.status(400).json({message:e.message})}});
+router.put('/:id',protect,async(req,res)=>{try{const h=await House.findOneAndUpdate({_id:req.params.id,owner:req.user._id},req.body,{new:true,runValidators:true});if(!h)return res.status(404).json({message:'Listing not found'});res.json(h)}catch(e){res.status(400).json({message:e.message})}});
+router.delete('/:id',protect,async(req,res)=>{const h=await House.findOneAndDelete({_id:req.params.id,owner:req.user._id});if(!h)return res.status(404).json({message:'Listing not found'});res.json({message:'Listing deleted'})});
+module.exports=router;

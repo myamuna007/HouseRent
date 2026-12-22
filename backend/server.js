@@ -1,0 +1,13 @@
+require('dotenv').config();
+const express=require('express');
+const cors=require('cors');
+const connectDB=require('./config/db');
+const userRoutes=require('./routes/userRoutes');
+const houseRoutes=require('./routes/houseRoutes');
+const requestRoutes=require('./routes/requestRoutes');
+const app=express();app.use(cors({origin:process.env.CLIENT_URL||'http://localhost:5173'}));app.use(express.json());
+app.get('/',(req,res)=>res.json({message:'HouseRent API is running',status:'success'}));
+app.use('/api/users',userRoutes);
+app.use('/api/houses',houseRoutes);
+app.use('/api/requests',requestRoutes);
+const PORT=process.env.PORT||5000;connectDB().then(()=>app.listen(PORT,()=>console.log(`HouseRent API running on http://localhost:${PORT}`))).catch(err=>{console.error('Database connection failed:',err.message);process.exit(1)});
